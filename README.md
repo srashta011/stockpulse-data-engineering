@@ -1,21 +1,41 @@
-# StockPulse: End-to-End Data Engineering Pipeline
-**Industry-Level SAP Simulation Project**
+STOCKPULSE: DATA ENGINEERING PIPELINE
+1. PROJECT OVERVIEW
+StockPulse is a modular data pipeline architecture designed for the automated ingestion, processing, and visualization of financial datasets. The system utilizes a multi-stage transformation logic to convert raw data into structured SQL records for analytical reporting.
 
-## 📌 Project Overview
-This project demonstrates a full Medallion Architecture pipeline, simulating the extraction of SAP S/4HANA business data (using Stock APIs as a proxy) into a Cloud-ready SQL Lakehouse.
+2. REPOSITORY STRUCTURE
+The project is organized into the following directories and executable Python modules:
 
-## 🏗️ Architecture
-1. **Extraction:** Python requests (OData simulation)
-2. **Landing Zone (Bronze):** Raw CSV storage
-3. **Processing (Silver):** Pandas cleaning and duplicate removal
-4. **Analytics Layer (Gold):** SQL transformations and feature engineering
-5. **Orchestration:** Conceptual Airflow DAGs
-6. **Presentation:** Streamlit Interactive Dashboard
+📂 ingestion/
+fetch_data.py: Handles automated data retrieval and API integration.
 
-## 🛠️ Mapping to 30 Task Assignments
-- **Tasks 1-2 (System):** Implemented Linux-based directory structure and API protocols.
-- **Tasks 3-5 (Python):** Large-scale data manipulation using NumPy/Pandas.
-- **Tasks 6-9 (SQL):** Star-schema design in SQLite with Window functions.
-- **Tasks 14-17 (Big Data):** Designed for PySpark scalability (see `processing/spark_processor.py`).
-- **Tasks 22-23 (Orchestration):** Airflow DAG logic implemented in `airflow/dag.py`.
-- **Task 30 (Final):** Fully integrated pipeline from Ingestion to Dashboard.
+📂 processing/
+clean_data.py: Executes data cleansing and normalization logic.
+
+transform_data.py: Performs algorithmic transformations and metric calculations.
+
+📂 database/
+create_tables.sql: Defines the SQL database schema.
+
+load_data.py: Logic for migrating processed data into the SQL environment.
+
+query_data.py: Interface for database record retrieval and validation.
+
+📂 dashboard/
+app.py: Core application logic for the Streamlit analytical interface.
+
+📂 airflow/
+dag.py: Pipeline orchestration and workflow management logic.
+
+📂 data/
+Storage repository for raw, cleaned, and transformed CSV datasets.
+
+3. TECHNICAL SPECIFICATIONS
+PROGRAMMING LANGUAGE: Python
+
+DATA MANAGEMENT: SQL / SQLite
+
+VISUALIZATION INTERFACE: Streamlit
+
+WORKFLOW ORCHESTRATION: Apache Airflow
+
+DEPENDENCIES: Managed via requirements.txt
