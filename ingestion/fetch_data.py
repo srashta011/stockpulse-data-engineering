@@ -33,7 +33,7 @@ def get_api_key() -> str:
 
 def fetch_symbol(symbol: str, api_key: str) -> pd.DataFrame:
     params = {"function": "TIME_SERIES_DAILY", "symbol": symbol,
-              "outputsize": "full", "apikey": api_key}  # compact = last ~100 trading days
+              "outputsize": "compact", "apikey": api_key}  # compact = last ~100 trading days
     resp = requests.get(API_URL, params=params, timeout=30)
     resp.raise_for_status()
     data = resp.json()
