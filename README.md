@@ -2,93 +2,92 @@
 
 **🔴 [Click here to view the Live Dashboard](https://stockpulse-data-engineering.streamlit.app/)**
 
+A modular data pipeline that fetches daily stock prices for AAPL and MSFT from Alpha Vantage, cleans them, computes technical indicators, loads them into SQLite and visualises them in an interactive dashboard.
 
-A modular, scalable data pipeline designed to ingest, clean, and process large-scale stock market datasets. The system automates data preprocessing, builds optimized database structures, and provides interactive visualization for analytical insights.
+## 🏗️ Architecture & Medallion-Style Design
 
-## 🏗️ Architecture & Medallion Design
-
-This project demonstrates a full **Medallion Architecture** pipeline, moving data from raw ingestion to a cloud-ready SQL database.
-
-1.  **Extraction:** Python requests to fetch live market data.
-2.  **Landing Zone (Bronze):** Raw CSV storage.
-3.  **Processing (Silver):** Pandas cleaning, type casting, and duplicate removal.
-4.  **Analytics Layer (Gold):** SQL transformations and feature engineering (RSI, Moving Averages).
-5.  **Orchestration:** Apache Airflow DAGs for pipeline scheduling.
-6.  **Presentation:** Streamlit Interactive Dashboard.
+1. **Extraction:** Python requests fetches daily prices from Alpha Vantage.
+2. **Bronze:** Fetched prices are saved to `data/raw.csv`.
+3. **Silver:** pandas fixes types, removes bad rows and duplicates, and writes `data/clean.csv`.
+4. **Gold:** pandas validates prices, computes price changes, returns, moving averages, volatility and RSI, and writes `data/transformed.csv`.
+5. **Loading:** Data is upserted into SQLite, so reloading does not create duplicate rows.
+6. **Orchestration:** An Apache Airflow DAG defines the daily task sequence.
+7. **Presentation:** A Streamlit dashboard shows candlestick, volume and RSI charts.
 
 ## 🛠️ Tech Stack
 
-*   **Language:** Python 3.x
-*   **Data Processing:** Pandas, NumPy
-*   **Database:** SQLite (Star Schema design with UPSERT logic)
-*   **Big Data (Scalability):** PySpark
-*   **Orchestration:** Apache Airflow
-*   **Frontend:** Streamlit
+* **Language:** Python 3
+* **Data Processing:** pandas
+* **Data Source:** Alpha Vantage API
+* **Database:** SQLite (composite primary key and UPSERT)
+* **Orchestration:** Apache Airflow
+* **Visualisation:** Streamlit, Plotly
+
+## ✨ Dashboard Features
+
+* Stock and date range filters
+* Candlestick chart with 5-day and 10-day moving averages
+* Volume and RSI panels
+* Summary metrics, data table and CSV download
 
 ## 📂 Project Structure
 
 ```text
 stockpulse-data-engineering/
-├── airflow/                # Airflow DAG logic (dag.py)
-├── dashboard/              # Streamlit interactive dashboard
-├── data/                   # Landing zone (Raw/Bronze/Silver/Gold CSVs)
-├── database/               # SQL schema and load scripts
-│   ├── create_tables.sql   # Star schema definitions
-│   ├── load_data.py        # Upsert logic (SQLite)
-│   └── query_data.py       # Analytical SQL queries
-├── ingestion/              # API fetching logic (fetch_data.py)
-├── processing/             # Silver & Gold layer processing logic
-│   ├── clean_data.py       # Data cleaning & validation
-│   ├── transform_data.py   # Feature engineering (RSI, Moving Averages)
-│   └── spark_processor.py  # PySpark scalability design
-├── requirements.txt        # Project dependencies
-├── .gitignore              # Ignored files (data, .db, env)
-└── README.md               # Documentation
-⚙️ Installation & Setup
-1. Clone the repository
-bash
+├── airflow/dag.py             # Airflow DAG
+├── dashboard/app.py           # Streamlit dashboard
+├── data/                      # Raw, clean and transformed CSVs
+├── database/
+│   ├── create_tables.sql      # Table and index definitions
+│   ├── load_data.py           # UPSERT into SQLite
+│   └── query_data.py          # Example SQL queries
+├── ingestion/fetch_data.py    # API ingestion
+├── processing/
+│   ├── clean_data.py          # Cleaning
+│   └── transform_data.py      # Validation and indicators
+├── stock_data.db              # Database used by the dashboard
+├── requirements.txt
+├── .gitignore
+├── LICENSE
+└── README.md
+```
+
+## ⚙️ Installation & Setup
+
+```bash
 git clone https://github.com/srashta011/stockpulse-data-engineering.git
 cd stockpulse-data-engineering
-2. Create a virtual environment
-bash
 python -m venv venv
-# Windows:
-venv\Scripts\activate
-# Mac/Linux:
-source venv/bin/activate
-3. Install dependencies
-bash
+venv\Scripts\activate          # Windows
+# source venv/bin/activate     # Mac/Linux
 pip install -r requirements.txt
-🎯 How to Run the Pipeline
-Step 1: Ingest Data (Bronze Layer)
-Fetch raw stock data from the API and store it in the data/ folder.
+```
 
-bash
-python ingestion/fetch_data.py
-Step 2: Clean Data (Silver Layer)
-Fix data types, remove bad rows, and handle duplicates to create clean.csv.
+To fetch new data, create a `.env` file with your Alpha Vantage key:
 
-bash
-python processing/clean_data.py
-Step 3: Transform Data (Gold Layer)
-Add technical indicators (Moving Averages, RSI, Volatility) and create transformed.csv.
+```text
+ALPHAVANTAGE_API_KEY=your_key_here
+```
 
-bash
-python processing/transform_data.py
-Step 4: Load to Database (Data Warehouse)
-Load the transformed data into the SQLite database using UPSERT logic (safe to re-run without creating duplicates).
+## 🎯 How to Run
 
-bash
-python database/load_data.py
-Step 5: Run Analytical Queries
-Execute SQL queries to extract insights directly from the database.
+```bash
+python ingestion/fetch_data.py       # 1. Fetch (Bronze)
+python processing/clean_data.py      # 2. Clean (Silver)
+python processing/transform_data.py  # 3. Transform (Gold)
+python database/load_data.py         # 4. Load into SQLite
+python database/query_data.py        # 5. Example queries
+streamlit run dashboard/app.py       # 6. Dashboard
+```
 
-bash
-python database/query_data.py
-Step 6: Launch the Dashboard
-Start the Streamlit app to visualize the insights.
+Airflow is not included in `requirements.txt` and must be installed and configured separately to use the DAG.
 
-bash
-streamlit run dashboard/app.py
-📄 License
+## 🚀 Future Improvements
+
+* Add more stock symbols and keep raw data history
+* Add automated tests
+* Test and deploy scheduled Airflow runs
+
+## 📄 License
+
 This project is licensed under the MIT License.
