@@ -34,6 +34,8 @@ A modular data pipeline that fetches daily stock prices for AAPL and MSFT from A
 
 ```text
 stockpulse-data-engineering/
+.github/workflows/
+│   └── update_data.yml        # GitHub Actions: daily automated pipeline run
 ├── airflow/dag.py             # Airflow DAG
 ├── dashboard/app.py           # Streamlit dashboard
 ├── data/                      # Raw, clean and transformed CSVs
