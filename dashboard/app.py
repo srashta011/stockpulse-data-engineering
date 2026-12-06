@@ -25,8 +25,11 @@ def load_data(db_path: str) -> pd.DataFrame:
 def pick_date_range(min_d: date, max_d: date) -> tuple[date, date]:
     """Return (start, end). While the user is mid-selection, Streamlit hands back
     a single date, so we pause the app until both ends are chosen."""
+    # Allow picking up to today, even if the newest data is older (weekends, holidays,
+    # or a pipeline that hasn't run yet). Days with no data are handled by the empty check.
+    upper = max(max_d, date.today())
     picked = st.sidebar.date_input(
-        "Date range", (min_d, max_d), min_value=min_d, max_value=max_d
+        "Date range", (min_d, max_d), min_value=min_d, max_value=upper
     )
     if not isinstance(picked, (tuple, list)) or len(picked) != 2:
         st.info("Pick an end date to continue.")
