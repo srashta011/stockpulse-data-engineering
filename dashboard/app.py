@@ -1,5 +1,6 @@
 """StockPulse Dashboard: Explore Stock Prices and Indicators Stored In stock_data.db."""
 import sqlite3
+from datetime import date
 from pathlib import Path
 
 import pandas as pd
@@ -19,6 +20,22 @@ def load_data(db_path: str) -> pd.DataFrame:
         df = pd.read_sql("SELECT * FROM stock_prices ORDER BY symbol, date", conn)
     df["date"] = pd.to_datetime(df["date"])
     return df
+
+
+def pick_date_range(min_d: date, max_d: date) -> tuple[date, date]:
+    """Return (start, end). While the user is mid-selection, Streamlit hands back
+    a single date, so we pause the app until both ends are chosen."""
+    picked = st.sidebar.date_input(
+        "Date range", (min_d, max_d), min_value=min_d, max_value=max_d
+    )
+    if not isinstance(picked, (tuple, list)) or len(picked) != 2:
+        st.info("Pick an end date to continue.")
+        st.stop()
+    return picked[0], picked[1]
+
+
+def filter_by_date(df: pd.DataFrame, start: date, end: date) -> pd.DataFrame:
+    return df[(df["date"].dt.date >= start) & (df["date"].dt.date <= end)]
 
 
 def build_chart(df: pd.DataFrame, show_ma5: bool, show_ma10: bool) -> go.Figure:
@@ -49,7 +66,8 @@ def build_chart(df: pd.DataFrame, show_ma5: bool, show_ma10: bool) -> go.Figure:
 
 
 def show_metrics(df: pd.DataFrame) -> None:
-    latest, prev = df.iloc[-1], df.iloc[-2] if len(df) > 1 else df.iloc[-1]
+    latest = df.iloc[-1]
+    prev = df.iloc[-2] if len(df) > 1 else latest
     change = (latest["close"] / prev["close"] - 1) * 100 if prev["close"] else 0
     c1, c2, c3, c4, c5 = st.columns(5)
     c1.metric("Latest close", f"{latest['close']:.2f}", f"{change:+.2f}%")
@@ -62,7 +80,7 @@ def show_metrics(df: pd.DataFrame) -> None:
 
 def main() -> None:
     st.title("📈 StockPulse")
-    st.caption("A data engineering pipeline: Alpha Vantage → clean → transform → SQLite → Streamlit")
+    st.caption("A data engineering pipeline: source API → clean → transform → SQLite → Streamlit")
 
     if not DB_PATH.exists():
         st.error("No database found. Run the pipeline first (fetch, clean, transform, load).")
@@ -78,11 +96,13 @@ def main() -> None:
     stock = data[data["symbol"] == symbol]
 
     min_d, max_d = stock["date"].min().date(), stock["date"].max().date()
-    start, end = st.sidebar.date_input("Date range", (min_d, max_d), min_value=min_d, max_value=max_d)
+    st.sidebar.caption(f"Data available: {min_d:%d %b %Y} to {max_d:%d %b %Y}")
+
+    start, end = pick_date_range(min_d, max_d)
     show_ma5 = st.sidebar.checkbox("Show 5-day average", True)
     show_ma10 = st.sidebar.checkbox("Show 10-day average", True)
 
-    view = stock[(stock["date"].dt.date >= start) & (stock["date"].dt.date <= end)]
+    view = filter_by_date(stock, start, end)
     if view.empty:
         st.warning("No data in that date range.")
         st.stop()
